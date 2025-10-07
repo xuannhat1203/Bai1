@@ -1,98 +1,189 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
-
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+import { IconSymbol } from '@/components/ui/icon-symbol';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import React, { useEffect, useState } from 'react';
+import { StyleSheet, TouchableOpacity, View } from 'react-native';
+
+interface Product {
+  id: string;
+  name: string;
+  price: number;
+  status: 'Chưa bán' | 'Đang bán' | 'Ngừng bán';
+}
 
 export default function HomeScreen() {
-  return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+  const [products, setProducts] = useState<Product[]>([]);
+  const [stats, setStats] = useState({
+    total: 0,
+    selling: 0,
+    notSelling: 0,
+    stopped: 0,
+  });
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+  useEffect(() => {
+    loadProducts();
+  }, []);
+
+  const loadProducts = async () => {
+    try {
+      const storedProducts = await AsyncStorage.getItem('products');
+      if (storedProducts) {
+        const productsData = JSON.parse(storedProducts);
+        setProducts(productsData);
+        
+        const selling = productsData.filter((p: Product) => p.status === 'Đang bán').length;
+        const notSelling = productsData.filter((p: Product) => p.status === 'Chưa bán').length;
+        const stopped = productsData.filter((p: Product) => p.status === 'Ngừng bán').length;
+        
+        setStats({
+          total: productsData.length,
+          selling,
+          notSelling,
+          stopped,
+        });
+      }
+    } catch (error) {
+      console.error('Error loading products:', error);
+    }
+  };
+
+  const StatCard = ({ title, value, color, icon }: { title: string; value: number; color: string; icon: string }) => (
+    <View style={[styles.statCard, { borderLeftColor: color }]}>
+      <View style={styles.statHeader}>
+        <IconSymbol name={icon} size={24} color={color} />
+        <ThemedText style={styles.statValue}>{value}</ThemedText>
+      </View>
+      <ThemedText style={styles.statTitle}>{title}</ThemedText>
+    </View>
+  );
+
+  return (
+    <ThemedView style={styles.container}>
+      <View style={styles.header}>
+        <ThemedText type="title" style={styles.title}>Trang chủ</ThemedText>
+        <ThemedText style={styles.subtitle}>Quản lý sản phẩm của bạn</ThemedText>
+      </View>
+
+      <View style={styles.statsContainer}>
+        <StatCard 
+          title="Tổng sản phẩm" 
+          value={stats.total} 
+          color="#2196F3" 
+          icon="bag.fill" 
+        />
+        <StatCard 
+          title="Đang bán" 
+          value={stats.selling} 
+          color="#4CAF50" 
+          icon="checkmark.circle.fill" 
+        />
+        <StatCard 
+          title="Chưa bán" 
+          value={stats.notSelling} 
+          color="#FF9800" 
+          icon="clock.fill" 
+        />
+        <StatCard 
+          title="Ngừng bán" 
+          value={stats.stopped} 
+          color="#F44336" 
+          icon="xmark.circle.fill" 
+        />
+      </View>
+
+      <View style={styles.quickActions}>
+        <ThemedText type="subtitle" style={styles.sectionTitle}>Thao tác nhanh</ThemedText>
+        
+        <TouchableOpacity style={styles.actionButton}>
+          <IconSymbol name="plus.circle.fill" size={32} color="#2196F3" />
+          <ThemedText style={styles.actionText}>Thêm sản phẩm mới</ThemedText>
+        </TouchableOpacity>
+        
+        <TouchableOpacity style={styles.actionButton}>
+          <IconSymbol name="list.bullet" size={32} color="#4CAF50" />
+          <ThemedText style={styles.actionText}>Xem danh sách sản phẩm</ThemedText>
+        </TouchableOpacity>
+        
+        <TouchableOpacity style={styles.actionButton}>
+          <IconSymbol name="chart.bar.fill" size={32} color="#FF9800" />
+          <ThemedText style={styles.actionText}>Thống kê bán hàng</ThemedText>
+        </TouchableOpacity>
+      </View>
+    </ThemedView>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+  container: {
+    flex: 1,
+    padding: 16,
   },
-  stepContainer: {
-    gap: 8,
+  header: {
+    marginBottom: 24,
+  },
+  title: {
     marginBottom: 8,
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+  subtitle: {
+    color: '#666',
+    fontSize: 16,
+  },
+  statsContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    marginBottom: 32,
+  },
+  statCard: {
+    backgroundColor: 'white',
+    padding: 16,
+    borderRadius: 12,
+    width: '48%',
+    marginBottom: 12,
+    borderLeftWidth: 4,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  statHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  statValue: {
+    fontSize: 24,
+    fontWeight: 'bold',
+  },
+  statTitle: {
+    fontSize: 14,
+    color: '#666',
+  },
+  quickActions: {
+    flex: 1,
+  },
+  sectionTitle: {
+    marginBottom: 16,
+  },
+  actionButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'white',
+    padding: 16,
+    borderRadius: 12,
+    marginBottom: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  actionText: {
+    marginLeft: 16,
+    fontSize: 16,
+    flex: 1,
   },
 });
