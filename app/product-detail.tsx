@@ -14,7 +14,12 @@ interface Product {
 
 export default function ProductDetailScreen() {
   const params = useLocalSearchParams();
-  const product: Product = params.product ? JSON.parse(params.product as string) : null;
+  let product: Product | null = null;
+  try {
+    product = params.product ? JSON.parse(params.product as string) : null;
+  } catch {
+    product = null;
+  }
 
   if (!product) {
     return (
