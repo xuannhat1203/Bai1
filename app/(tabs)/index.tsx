@@ -30,6 +30,7 @@ export default function HomeScreen() {
       const storedProducts = await AsyncStorage.getItem('products');
       if (storedProducts) {
         const productsData = JSON.parse(storedProducts);
+        if (!Array.isArray(productsData)) return;
         setProducts(productsData);
         
         const selling = productsData.filter((p: Product) => p.status === 'Đang bán').length;

@@ -41,7 +41,10 @@ export default function ProductsScreen() {
     try {
       const storedProducts = await AsyncStorage.getItem('products');
       if (storedProducts) {
-        setProducts(JSON.parse(storedProducts));
+        const parsed = JSON.parse(storedProducts);
+        if (Array.isArray(parsed)) {
+          setProducts(parsed);
+        }
       }
     } catch (error) {
       console.error('Error loading products:', error);
@@ -58,12 +61,18 @@ export default function ProductsScreen() {
   };
 
   const validateForm = () => {
-    if (!productName.trim()) {
+    const trimmedName = productName.trim();
+    if (!trimmedName) {
       Alert.alert('Lỗi', 'Tên sản phẩm không được để trống');
       return false;
     }
+
+    if (trimmedName.length > 200) {
+      Alert.alert('Lỗi', 'Tên sản phẩm không được vượt quá 200 ký tự');
+      return false;
+    }
     
-    if (products.some(p => p.name.toLowerCase() === productName.toLowerCase() && p.id !== editingProduct?.id)) {
+    if (products.some(p => p.name.toLowerCase() === trimmedName.toLowerCase() && p.id !== editingProduct?.id)) {
       Alert.alert('Lỗi', 'Tên sản phẩm đã tồn tại');
       return false;
     }
@@ -71,6 +80,11 @@ export default function ProductsScreen() {
     const price = parseFloat(productPrice);
     if (!productPrice.trim() || isNaN(price) || price <= 0) {
       Alert.alert('Lỗi', 'Giá tiền phải lớn hơn 0');
+      return false;
+    }
+
+    if (price > 999_999_999_999) {
+      Alert.alert('Lỗi', 'Giá tiền không được vượt quá 999,999,999,999');
       return false;
     }
     
@@ -81,7 +95,7 @@ export default function ProductsScreen() {
     if (!validateForm()) return;
     
     const newProduct: Product = {
-      id: Date.now().toString(),
+      id: `${Date.now()}-${Math.random().toString(36).substring(2, 11)}`,
       name: productName.trim(),
       price: parseFloat(productPrice),
       status: productStatus,
